@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck</title>
+<style>
+  :root {
+    --bg: oklch(96.8% .009 85); --panel: oklch(99.2% .004 85); --ink: oklch(25% .02 60); --dim: oklch(47% .02 60);
+    --line: oklch(88.5% .013 80); --accent: oklch(55% .15 38); --accent-ink: oklch(99% .01 85);
+    --ok: oklch(58% .14 150); --wait: oklch(68% .15 75); --off: oklch(70% .01 80);
+    --hub: #0e0f12; --sq: #23262d; --hub-ink: #f3f1ec;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+    display: grid; grid-template-rows: auto 1fr; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  #status { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--dim); }
+  #dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
+  #dot.showing { background: var(--ok); } #dot.wait { background: var(--wait); }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 14px; font-weight: 550; }
+  .btn:hover { border-color: oklch(78% .02 80); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  #warning { grid-column: 1 / -1; background: oklch(94% .05 80); border-bottom: 1px solid oklch(85% .07 80);
+    padding: 9px 28px; color: oklch(35% .08 60); }
+  #warning[hidden] { display: none; }
+
+  main { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; }
+  aside { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #search { margin: 16px 20px 6px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+  #library { overflow-y: auto; padding: 4px 12px 16px 20px; flex: 1; }
+  .group { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 0 6px;
+    font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+  .item { display: flex; align-items: center; border-radius: 8px; }
+  .item:hover { background: oklch(93.5% .012 85); }
+  .item .pick { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 7px 9px; display: flex; gap: 8px; align-items: baseline; }
+  .item .name { font-weight: 520; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .meta { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .item .rm { border: 0; background: none; color: var(--dim); padding: 4px 9px; border-radius: 6px; visibility: hidden; }
+  .item:hover .rm, .item .rm:focus-visible { visibility: visible; }
+  .item .rm:hover { color: var(--ink); background: oklch(89% .015 85); }
+  .item.placed .name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); margin-left: 7px; vertical-align: middle; }
+  .adder { display: none; gap: 6px; padding: 4px 0 8px; flex-wrap: wrap; }
+  .adder.open { display: flex; }
+  .adder select, .adder input { flex: 1 1 120px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .link { border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; padding: 0; text-transform: none; letter-spacing: 0; }
+  #source { padding: 12px 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+  code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; }
+
+  #stage { padding: 26px 34px 34px; overflow-y: auto; min-width: 0; }
+  #hint { color: var(--dim); margin-bottom: 14px; max-width: 1052px; }
+  #tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 12px; border-radius: 11px; background: oklch(92% .012 85); }
+  #tabs button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; font-weight: 550; color: var(--dim); }
+  #tabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px oklch(30% .03 60 / .15); }
+  #tabs .live { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--ok); }
+  #device { background: #050506; border-radius: 26px; padding: 14px; box-shadow: 0 1px 0 oklch(100% 0 0 / .5) inset, 0 18px 40px -18px oklch(30% .03 60 / .45);
+    max-width: 1052px; }
+  #frame { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: var(--hub); }
+  #grid { position: absolute; left: 0; top: 0; width: 1024px; height: 600px; transform-origin: 0 0;
+    display: grid; gap: 12px; padding: 16px; color: var(--hub-ink);
+    font-family: "Google Sans", Roboto, -apple-system, "Helvetica Neue", sans-serif; }
+  .sq { border: 0; border-radius: 18px; background: var(--sq); color: inherit; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; padding: 10px 14px; min-width: 0; min-height: 0; text-align: center; position: relative; }
+  .sq .label { font-weight: 600; font-size: calc(var(--u) * .16); line-height: 1.15; overflow-wrap: anywhere; }
+  .sq.info { align-items: flex-start; justify-content: space-between; text-align: left; padding: 14px 18px; }
+  .sq.info .label { font-weight: 500; font-size: calc(var(--u) * .105); opacity: .72; }
+  .sq.info .value { font-weight: 600; font-size: calc(var(--u) * .27); line-height: 1; white-space: nowrap;
+    font-variant-numeric: tabular-nums; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .sq.info .sub { font-weight: 500; font-size: calc(var(--u) * .115); opacity: .72; margin-top: calc(var(--u) * .035); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sq.empty { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .13); color: rgba(255, 255, 255, .3);
+    font-size: calc(var(--u) * .26); font-weight: 300; }
+  .sq.empty:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .3); }
+  .sq.selected { outline: 4px solid oklch(72% .16 45); outline-offset: 3px; }
+  .sq.over { outline: 4px dashed rgba(255, 255, 255, .7); outline-offset: 3px; }
+  .sq:focus-visible { outline: 4px solid oklch(72% .16 45); outline-offset: 3px; }
+
+  #controls { display: flex; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; max-width: 1052px; min-height: 36px; }
+  #controls label { color: var(--dim); }
+  #size { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  #inspector { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+  #inspector .what { font-weight: 600; }
+  #swatches { display: flex; gap: 6px; }
+  .swatch { width: 22px; height: 22px; border-radius: 6px; border: 1px solid oklch(0% 0 0 / .18); padding: 0; }
+  .swatch.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 9px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #toast.show { opacity: 1; }
+  #locked { padding: 80px 28px; max-width: 520px; font-size: 16px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 42vh; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Deck</h1>
+  <div id="status"><span id="dot"></span><span id="statusText">Loading…</span></div>
+  <button class="btn primary" id="cast" type="button" hidden></button>
+</header>
+<main id="app" hidden>
+  <aside>
+    <input id="search" type="search" placeholder="Find an action" aria-label="Find an action">
+    <div id="library"></div>
+    <div id="source">Shell actions live in <code>actions.json</code> (or <code>~/Library/Application Support/Deck/actions.json</code>).</div>
+  </aside>
+  <section id="stage">
+    <div id="warning" hidden></div>
+    <div id="tabs" role="group" aria-label="Screen to edit">
+      <button type="button" data-screen="default">Default <span class="live" hidden>on Hub now</span></button>
+      <button type="button" data-screen="meet">In a Meet call <span class="live" hidden>on Hub now</span></button>
+    </div>
+    <p id="hint">Click a square, then click an action. You can also drag actions onto squares, and drag squares to swap them. The Hub switches to the Meet screen while Chrome has a call open.</p>
+    <div id="device"><div id="frame"><div id="grid" role="group" aria-label="Squares on the Hub"></div></div></div>
+    <div id="controls">
+      <label for="size">Grid</label>
+      <select id="size"></select>
+      <div id="inspector"></div>
+    </div>
+  </section>
+</main>
+<div id="locked" hidden>Open this page from the Deck icon in the menu bar (Edit squares…). It needs the key that link carries.</div>
+<div id="toast" role="status"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const SIZES = [[3, 2], [4, 2], [3, 3], [4, 3], [5, 3], [6, 3], [6, 4]];
+const COLORS = [null, '#1f3a5f', '#14504a', '#2a5230', '#6b4a12', '#6b2424', '#43307a', '#6a2552'];
+const GROUPS = ['Info', 'Meet', 'Controls', 'Apps', 'Links'];
+
+const token = (() => {
+  const m = location.hash.match(/t=([^&]+)/);
+  if (m) { sessionStorage.setItem('deck-token', m[1]); history.replaceState(null, '', location.pathname); }
+  return sessionStorage.getItem('deck-token');
+})();
+
+let S = null;          // last state from the laptop daemon
+let selected = null;   // index of the selected square
+let screen = 'default'; // which screen is being edited: 'default' or 'meet'
+let shape = '';        // signature of layout + actions, to skip redraws while polling
+let adder = null;      // 'Apps' | 'Links' | null
+let apps = null;
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Deck-Token': token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
+
+const actionById = (id) => S.actions.find((a) => a.id === id);
+
+function builtin(name) {
+  const now = new Date();
+  if (name === 'clock') return now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
+  if (name === 'daydate') {
+    const two = (n) => String(n).padStart(2, '0');
+    return `${now.toLocaleDateString('en-US', { weekday: 'short' })} ${two(now.getDate())}/${two(now.getMonth() + 1)}`;
+  }
+  if (name === 'date') return now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  return '';
+}
+
+function apply(data) {
+  S = { ...S, ...data };
+  S.layout = S.layouts[screen];
+  drawTabs();
+  if (selected != null && selected >= S.layout.squares.length) selected = null;
+  const next = JSON.stringify([S.layout, S.actions]);
+  drawStatus();
+  if (next !== shape) { shape = next; drawGrid(); drawLibrary(); drawInspector(); } else drawValues();
+}
+
+function drawStatus() {
+  const text = {
+    off: `Not showing on ${S.hub}`,
+    starting: `Starting on ${S.hub}…`,
+    showing: `Showing on ${S.hub}`,
+    busy: `${S.hub} is busy${S.hub_app ? ` (${S.hub_app})` : ''}. Waiting for it to finish.`,
+    retrying: `Trying to reach ${S.hub}…`,
+  }[S.status] || S.status;
+  $('statusText').textContent = text;
+  $('dot').className = S.status === 'showing' ? 'showing' : S.status === 'off' ? '' : 'wait';
+  $('cast').hidden = false;
+  $('cast').textContent = S.want ? 'Stop showing' : 'Show on Hub';
+  $('cast').className = 'btn' + (S.want ? '' : ' primary');
+  $('warning').hidden = !S.warning;
+  $('warning').textContent = S.warning || '';
+}
+
+function drawTabs() {
+  for (const b of document.querySelectorAll('#tabs button')) {
+    b.classList.toggle('on', b.dataset.screen === screen);
+    b.querySelector('.live').hidden = S.active !== b.dataset.screen || S.status !== 'showing';
+  }
+}
+
+function fit() {
+  const scale = $('frame').clientWidth / 1024;
+  $('frame').style.height = 600 * scale + 'px';
+  $('grid').style.transform = `scale(${scale})`;
+}
+
+function drawGrid() {
+  const { cols, rows, squares } = S.layout;
+  const grid = $('grid');
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  grid.style.setProperty('--u', Math.min((1024 - 32 - 12 * (cols - 1)) / cols, (600 - 32 - 12 * (rows - 1)) / rows) + 'px');
+  grid.replaceChildren(...squares.map((s, i) => {
+    const a = s.action && actionById(s.action);
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.dataset.i = i;
+    el.className = 'sq' + (a ? (a.info ? ' info' : '') : ' empty') + (i === selected ? ' selected' : '');
+    if (!a) { el.textContent = '+'; el.setAttribute('aria-label', `Empty square ${i + 1}`); return el; }
+    el.draggable = true;
+    el.setAttribute('aria-label', `Square ${i + 1}: ${a.label}`);
+    const color = s.color || a.color;
+    if (color) el.style.background = color;
+    const label = document.createElement('div');
+    label.className = 'label';
+    label.textContent = a.label;
+    el.append(label);
+    if (a.info) {
+      const value = document.createElement('div');
+      value.className = 'value';
+      value.dataset.action = a.id;
+      if (a.builtin) value.dataset.builtin = a.builtin;
+      const bottom = document.createElement('div');
+      bottom.append(value);
+      if (a.builtin === 'clock') {
+        const sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.dataset.builtin = 'daydate';
+        bottom.append(sub);
+      }
+      el.append(bottom);
+    }
+    return el;
+  }));
+  $('size').value = `${cols}x${rows}`;
+  drawValues();
+  fit();
+}
+
+function drawValues() {
+  document.querySelectorAll('#grid .value, #grid .sub').forEach((el) => {
+    const text = el.dataset.builtin ? builtin(el.dataset.builtin) : (S.values[el.dataset.action] ?? '…').replace(/ #[0-9a-f]{6}$/i, '');
+    if (el.textContent !== text) el.textContent = text;
+  });
+}
+
+function drawLibrary() {
+  const q = $('search').value.trim().toLowerCase();
+  const placed = new Set(S.layout.squares.map((s) => s.action));
+  const lib = $('library');
+  lib.replaceChildren();
+  const groups = [...GROUPS, ...new Set(S.actions.map((a) => a.group).filter((g) => !GROUPS.includes(g)))];
+  for (const group of groups) {
+    const items = S.actions.filter((a) => a.group === group && (!q || a.label.toLowerCase().includes(q)));
+    const canAdd = group === 'Apps' || group === 'Links';
+    if (!items.length && !(canAdd && !q)) continue;
+    const head = document.createElement('div');
+    head.className = 'group';
+    head.append(group);
+    if (canAdd) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'link';
+      add.textContent = group === 'Apps' ? 'Add app' : 'Add link';
+      add.onclick = () => { adder = adder === group ? null : group; drawLibrary(); if (adder === 'Apps') loadApps(); };
+      head.append(add);
+    }
+    lib.append(head);
+    if (canAdd && adder === group) lib.append(adderForm(group));
+    for (const a of items) {
+      const row = document.createElement('div');
+      row.className = 'item' + (placed.has(a.id) ? ' placed' : '');
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'pick';
+      pick.draggable = true;
+      pick.dataset.id = a.id;
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = a.label;
+      pick.append(name);
+      if (a.info) {
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = a.tap ? 'live value, tap to toggle' : 'live value';
+        pick.append(meta);
+      }
+      pick.onclick = () => place(selected ?? firstEmpty(), a.id);
+      pick.ondragstart = (e) => { e.dataTransfer.setData('text/deck-action', a.id); e.dataTransfer.effectAllowed = 'copy'; };
+      row.append(pick);
+      if (a.user) {
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'rm';
+        rm.textContent = '×';
+        rm.setAttribute('aria-label', `Remove ${a.label} from the library`);
+        rm.onclick = () => api('/api/actions/remove', { id: a.id }).then(apply).catch((e) => toast(e.message));
+        row.append(rm);
+      }
+      lib.append(row);
+    }
+  }
+}
+
+function adderForm(group) {
+  const form = document.createElement('form');
+  form.className = 'adder open';
+  const go = document.createElement('button');
+  go.className = 'btn small';
+  go.textContent = 'Add';
+  if (group === 'Apps') {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'App to add');
+    const have = new Set(S.actions.map((a) => a.id));
+    for (const name of apps || []) if (!have.has('app:' + name)) select.add(new Option(name, name));
+    if (!apps) select.add(new Option('Loading…', ''));
+    form.append(select, go);
+    form.onsubmit = (e) => { e.preventDefault(); if (select.value) addAction({ type: 'app', name: select.value }); };
+  } else {
+    const label = Object.assign(document.createElement('input'), { placeholder: 'Name', maxLength: 18, required: true });
+    const url = Object.assign(document.createElement('input'), { placeholder: 'https://…', type: 'url', required: true });
+    label.setAttribute('aria-label', 'Link name');
+    url.setAttribute('aria-label', 'Link address');
+    form.append(label, url, go);
+    form.onsubmit = (e) => { e.preventDefault(); addAction({ type: 'url', label: label.value, url: url.value }); };
+  }
+  return form;
+}
+
+async function loadApps() {
+  if (apps) return;
+  try { apps = (await api('/api/apps')).apps; drawLibrary(); } catch (e) { toast(e.message); }
+}
+
+async function addAction(body) {
+  try {
+    const data = await api('/api/actions/add', body);
+    adder = null;
+    apply(data);
+    place(selected ?? firstEmpty(), data.id);
+  } catch (e) { toast(e.message); }
+}
+
+function drawInspector() {
+  const box = $('inspector');
+  box.replaceChildren();
+  if (selected == null) return;
+  const s = S.layout.squares[selected];
+  const a = s.action && actionById(s.action);
+  const what = document.createElement('span');
+  what.className = 'what';
+  what.textContent = a ? a.label : `Square ${selected + 1} is empty`;
+  box.append(what);
+  if (!a) return;
+  const swatches = document.createElement('div');
+  swatches.id = 'swatches';
+  for (const c of COLORS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + ((s.color || null) === c ? ' on' : '');
+    b.style.background = c || a.color || '#23262d';
+    b.setAttribute('aria-label', c ? `Color ${c}` : 'Default color');
+    b.onclick = () => update(selected, { ...s, color: c });
+    swatches.append(b);
+  }
+  box.append(swatches);
+  if (a.tap) {
+    const test = document.createElement('button');
+    test.type = 'button';
+    test.className = 'btn small';
+    test.textContent = 'Test on laptop';
+    test.onclick = () => api('/api/test', { action: a.id })
+      .then((r) => { toast(r.ok ? `${a.label} ran` : `${a.label} failed`); return refresh(); })
+      .catch((e) => toast(e.message));
+    box.append(test);
+  }
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'btn small';
+  clear.textContent = 'Clear';
+  clear.onclick = () => update(selected, { action: null, color: null });
+  box.append(clear);
+}
+
+const firstEmpty = () => { const i = S.layout.squares.findIndex((s) => !s.action); return i < 0 ? null : i; };
+
+function select(i) {
+  selected = i;
+  document.querySelectorAll('#grid .sq').forEach((el) => el.classList.toggle('selected', +el.dataset.i === i));
+  drawInspector();
+}
+
+async function save(layout) {
+  S.layouts = { ...S.layouts, [screen]: layout };
+  shape = '';
+  apply({});
+  try { apply(await api('/api/layout', { ...layout, screen })); } catch (e) { toast(`Couldn't save: ${e.message}`); refresh(); }
+}
+
+function update(i, square) {
+  const squares = S.layout.squares.slice();
+  squares[i] = square;
+  return save({ ...S.layout, squares });
+}
+
+function place(i, actionId) {
+  if (i == null) return toast('Every square is full. Select one to replace it.');
+  const wasEmpty = !S.layout.squares[i].action;
+  selected = i;
+  update(i, { action: actionId, color: null });
+  // Filling empty squares one after another: move on to the next empty one.
+  if (wasEmpty) { const next = S.layout.squares.findIndex((s, j) => j > i && !s.action); if (next >= 0) select(next); }
+}
+
+function swap(from, to) {
+  if (from === to) return;
+  const squares = S.layout.squares.slice();
+  [squares[from], squares[to]] = [squares[to], squares[from]];
+  selected = to;
+  save({ ...S.layout, squares });
+}
+
+function resize(cols, rows) {
+  const old = S.layout;
+  const squares = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    squares.push(r < old.rows && c < old.cols ? old.squares[r * old.cols + c] : { action: null, color: null });
+  }
+  selected = null;
+  save({ cols, rows, squares });
+}
+
+const squareOf = (e) => e.target.closest('.sq');
+$('grid').addEventListener('click', (e) => { const el = squareOf(e); if (el) select(+el.dataset.i); });
+$('grid').addEventListener('dragstart', (e) => {
+  const el = squareOf(e);
+  if (el) { e.dataTransfer.setData('text/deck-square', el.dataset.i); e.dataTransfer.effectAllowed = 'move'; }
+});
+$('grid').addEventListener('dragover', (e) => { const el = squareOf(e); if (el) { e.preventDefault(); el.classList.add('over'); } });
+$('grid').addEventListener('dragleave', (e) => squareOf(e)?.classList.remove('over'));
+$('grid').addEventListener('drop', (e) => {
+  const el = squareOf(e);
+  if (!el) return;
+  e.preventDefault();
+  el.classList.remove('over');
+  const to = +el.dataset.i;
+  const action = e.dataTransfer.getData('text/deck-action');
+  const from = e.dataTransfer.getData('text/deck-square');
+  if (action) { selected = to; update(to, { action, color: null }); } else if (from !== '') swap(+from, to);
+});
+$('grid').addEventListener('keydown', (e) => {
+  const el = squareOf(e);
+  if (!el) return;
+  const i = +el.dataset.i;
+  const { cols, squares } = S.layout;
+  const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+  if (move != null) {
+    const j = i + move;
+    if (j >= 0 && j < squares.length) { e.preventDefault(); select(j); document.querySelector(`#grid .sq[data-i="${j}"]`).focus(); }
+  } else if ((e.key === 'Backspace' || e.key === 'Delete') && squares[i].action) {
+    e.preventDefault();
+    selected = i;
+    update(i, { action: null, color: null });
+  }
+});
+
+for (const b of document.querySelectorAll('#tabs button')) {
+  b.onclick = () => { screen = b.dataset.screen; selected = null; shape = ''; apply({}); };
+}
+for (const [c, r] of SIZES) $('size').add(new Option(`${c} × ${r}`, `${c}x${r}`));
+$('size').onchange = () => { const [c, r] = $('size').value.split('x').map(Number); resize(c, r); };
+$('search').oninput = drawLibrary;
+$('cast').onclick = () => api('/api/cast', { on: !S.want }).then(apply).catch((e) => toast(e.message));
+new ResizeObserver(fit).observe($('frame'));
+setInterval(() => { if (S) drawValues(); }, 1000);
+
+async function refresh() {
+  try { apply(await api('/api/state')); } catch (e) { $('statusText').textContent = 'The Deck helper is not running'; $('dot').className = ''; }
+}
+
+if (!token) { $('locked').hidden = false; $('status').hidden = true; } else {
+  $('app').hidden = false;
+  refresh();
+  setInterval(refresh, 3000);
+}
+</script>
+</body>
+</html>

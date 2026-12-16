@@ -1,0 +1,9 @@
+{
+  "cols": 4,
+  "rows": 3,
+  "squares": [
+    { "action": "clock" }, { "action": "mic" }, { "action": "volume" }, { "action": "battery" },
+    { "action": "app:Slack" }, { "action": "app:Google Chrome" }, { "action": "app:Terminal" }, { "action": "app:Notes" },
+    { "action": "url:github-prs" }, { "action": "url:calendar" }, { "action": "music-play-pause" }, { "action": "sleep-displays" }
+  ]
+}

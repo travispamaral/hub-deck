@@ -1,0 +1,8 @@
+{
+  "cols": 4,
+  "rows": 2,
+  "squares": [
+    { "action": "mic" }, { "action": "volume" }, { "action": "vol-up" }, { "action": "vol-down" },
+    { "action": "app:Notes" }, { "action": "url:calendar" }, { "action": "dark-mode" }, { "action": "clock" }
+  ]
+}

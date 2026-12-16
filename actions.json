@@ -1,0 +1,142 @@
+[
+  {
+    "id": "clock",
+    "label": "Time",
+    "group": "Info",
+    "builtin": "clock"
+  },
+  {
+    "id": "date",
+    "label": "Date",
+    "group": "Info",
+    "builtin": "date"
+  },
+  {
+    "id": "battery",
+    "label": "Battery",
+    "group": "Info",
+    "value": "pmset -g batt | grep -o '[0-9]*%' | head -1"
+  },
+  {
+    "id": "mic",
+    "label": "Mic",
+    "group": "Info",
+    "value": "[ \"$(osascript -e 'input volume of (get volume settings)')\" = \"0\" ] && echo 'Muted #6b2424' || echo 'Live #14504a'",
+    "run": "if [ \"$(osascript -e 'input volume of (get volume settings)')\" = \"0\" ]; then osascript -e 'set volume input volume 75'; else osascript -e 'set volume input volume 0'; fi"
+  },
+  {
+    "id": "volume",
+    "label": "Volume",
+    "group": "Info",
+    "value": "if [ \"$(osascript -e 'output muted of (get volume settings)')\" = \"true\" ]; then echo Muted; else echo \"$(osascript -e 'output volume of (get volume settings)')%\"; fi",
+    "run": "osascript -e 'set volume output muted not (output muted of (get volume settings))'"
+  },
+  {
+    "id": "vol-up",
+    "label": "Volume +",
+    "group": "Controls",
+    "run": "osascript -e 'set volume output volume ((output volume of (get volume settings)) + 10)'"
+  },
+  {
+    "id": "vol-down",
+    "label": "Volume −",
+    "group": "Controls",
+    "run": "osascript -e 'set volume output volume ((output volume of (get volume settings)) - 10)'"
+  },
+  {
+    "id": "sleep-displays",
+    "label": "Sleep displays",
+    "group": "Controls",
+    "run": "pmset displaysleepnow"
+  },
+  {
+    "id": "dark-mode",
+    "label": "Dark mode",
+    "group": "Controls",
+    "run": "osascript -e 'tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode'"
+  },
+  {
+    "id": "screenshot",
+    "label": "Screenshot",
+    "group": "Controls",
+    "app": "Screenshot"
+  },
+  {
+    "id": "music-play-pause",
+    "label": "Play / Pause",
+    "group": "Controls",
+    "run": "osascript -e 'if application \"Spotify\" is running then tell application \"Spotify\" to playpause' -e 'else if application \"Music\" is running then tell application \"Music\" to playpause'"
+  },
+  {
+    "id": "music-next",
+    "label": "Next track",
+    "group": "Controls",
+    "run": "osascript -e 'if application \"Spotify\" is running then tell application \"Spotify\" to next track' -e 'else if application \"Music\" is running then tell application \"Music\" to next track'"
+  },
+  {
+    "id": "app:Slack",
+    "label": "Slack",
+    "group": "Apps",
+    "app": "Slack"
+  },
+  {
+    "id": "app:Google Chrome",
+    "label": "Chrome",
+    "group": "Apps",
+    "app": "Google Chrome"
+  },
+  {
+    "id": "app:Safari",
+    "label": "Safari",
+    "group": "Apps",
+    "app": "Safari"
+  },
+  {
+    "id": "app:Terminal",
+    "label": "Terminal",
+    "group": "Apps",
+    "app": "Terminal"
+  },
+  {
+    "id": "app:Notes",
+    "label": "Notes",
+    "group": "Apps",
+    "app": "Notes"
+  },
+  {
+    "id": "app:Figma",
+    "label": "Figma",
+    "group": "Apps",
+    "app": "Figma"
+  },
+  {
+    "id": "app:Music",
+    "label": "Music",
+    "group": "Apps",
+    "app": "Music"
+  },
+  {
+    "id": "url:github-prs",
+    "label": "My PRs",
+    "group": "Links",
+    "url": "https://github.com/pulls"
+  },
+  {
+    "id": "url:calendar",
+    "label": "Calendar",
+    "group": "Links",
+    "url": "https://calendar.google.com"
+  },
+  {
+    "id": "url:gmail",
+    "label": "Gmail",
+    "group": "Links",
+    "url": "https://mail.google.com"
+  },
+  {
+    "id": "url:meet-new",
+    "label": "New Meet",
+    "group": "Links",
+    "url": "https://meet.new"
+  }
+]

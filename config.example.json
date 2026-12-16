@@ -1,0 +1,13 @@
+{
+  "app_id": "YOUR_CAST_APP_ID",
+  "receiver_url": "http://192.168.1.50:8766/",
+  "hub": {
+    "name": "Office Display",
+    "host": "192.168.1.100",
+    "uuid": "00000000-0000-0000-0000-000000000000"
+  },
+  "editor_port": 8767,
+  "desk_display": "",
+  "refresh_seconds": 5,
+  "meet_detect": null
+}
